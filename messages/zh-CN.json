@@ -26,6 +26,9 @@
     "opsiHalaman": "Page options"
   },
   "beranda": {
+    "urutkan": "页面排序",
+    "abjad": "标题",
+    "tanpaFavorit": "尚无收藏页面。",
     "judul": "首页",
     "sambutan": "继续编写保存在此设备上的笔记。",
     "kosong": "还没有页面。创建第一页即可开始写作。",

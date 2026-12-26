@@ -68,7 +68,6 @@ export function kontenJurnal(): string {
 
 export function kontenProyek(): string {
   return JSON.stringify([
-    blok("heading", "Proyek Tulis.in", { level: 1 }),
     blok(
       "paragraph",
       "Halaman induk untuk catatan proyek. Subhalaman di bilah sisi berisi riset, keputusan, dan daftar tugas.",
@@ -86,7 +85,6 @@ export function kontenProyek(): string {
 
 export function kontenRiset(): string {
   return JSON.stringify([
-    blok("heading", "Riset antarmuka", { level: 1 }),
     blok(
       "paragraph",
       "Arah visual: kanvas putih, bilah sisi abu muda, dan aksen biru untuk tindakan utama.",
@@ -99,7 +97,6 @@ export function kontenRiset(): string {
 
 export function kontenKuliah(): string {
   return JSON.stringify([
-    blok("heading", "Catatan kuliah", { level: 1 }),
     blok("heading", "Basis data", { level: 2 }),
     blok(
       "paragraph",

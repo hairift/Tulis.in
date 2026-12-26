@@ -26,6 +26,9 @@
     "opsiHalaman": "Page options"
   },
   "beranda": {
+    "urutkan": "並べ替え",
+    "abjad": "タイトル",
+    "tanpaFavorit": "お気に入りのページはまだありません。",
     "judul": "ホーム",
     "sambutan": "この端末に保存されたノートの続きを書けます。",
     "kosong": "まだページがありません。最初のページを作成して書き始めましょう。",

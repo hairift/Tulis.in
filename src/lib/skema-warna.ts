@@ -5,6 +5,7 @@ import {
   argbFromHex,
   hexFromArgb,
 } from "@material/material-color-utilities";
+import { lulusKontrasTeks, normalkanHex } from "@/lib/warna";
 import type { PreferensiPengguna } from "@/types/domain";
 
 export interface PeranWarna {
@@ -83,38 +84,78 @@ function terapkanBaseline(
   const hasil = { ...peran };
 
   if (memakaiBenihDefault && !gelap) {
-    hasil.surface = "#FFFFFF";
-    hasil.surfaceContainerLowest = "#FFFFFF";
-    hasil.surfaceContainerLow = "#F8F9FA";
-    hasil.surfaceContainer = "#F1F3F4";
-    hasil.primary = "#1A73E8";
-    hasil.onSurface = "#202124";
-    hasil.onSurfaceVariant = "#5F6368";
-    hasil.outline = "#DADCE0";
-    hasil.error = "#B3261E";
+    Object.assign(hasil, {
+      surface: "#FFFFFF",
+      surfaceContainerLowest: "#FFFFFF",
+      surfaceContainerLow: "#F6F8FB",
+      surfaceContainer: "#EEF2F8",
+      primary: "#205BD8",
+      primaryContainer: "#E3EDFF",
+      onPrimaryContainer: "#153F9B",
+      onSurface: "#192336",
+      onSurfaceVariant: "#526075",
+      outline: "#E0E6EF",
+      outlineVariant: "#E8EDF4",
+      error: "#B3261E",
+    });
   }
 
   if (memakaiBenihDefault && gelap) {
-    hasil.surface = "#121212";
-    hasil.surfaceContainerLow = "#1E1E1E";
-    hasil.surfaceContainer = "#292929";
-    hasil.primary = "#A8C7FA";
-    hasil.onSurface = "#E8EAED";
+    Object.assign(hasil, {
+      surface: "#15181E",
+      surfaceContainerLowest: "#15181E",
+      surfaceContainerLow: "#1B1F27",
+      surfaceContainer: "#242A35",
+      primary: "#90B8FF",
+      onPrimary: "#0B275F",
+      primaryContainer: "#23385D",
+      onPrimaryContainer: "#C5DCFF",
+      onSurface: "#EFF3FA",
+      onSurfaceVariant: "#ABB7CB",
+      outline: "#363F50",
+      outlineVariant: "#2D3441",
+    });
   }
 
-  if (preferensi.warnaLatar) {
-    hasil.surface = preferensi.warnaLatar;
+  // Pertahankan rona saat mode berubah tanpa menimpa warna asli yang disimpan.
+  function permukaan(warna: string | null, dasar: string): string {
+    const hex = normalkanHex(warna ?? "");
+    if (!hex) return dasar;
+    const hct = Hct.fromInt(argbFromHex(hex));
+    if (gelap ? hct.tone <= 22 : hct.tone >= 90) return hex;
+    const nada = Hct.fromInt(argbFromHex(dasar)).tone;
+    return hexFromArgb(
+      Hct.from(hct.hue, Math.min(hct.chroma, 20), nada).toInt(),
+    );
   }
-  if (preferensi.warnaBilahSisi) {
-    hasil.surfaceContainerLow = preferensi.warnaBilahSisi;
-  }
-  if (preferensi.warnaEditor) {
-    hasil.surfaceContainerLowest = preferensi.warnaEditor;
-  }
-  if (preferensi.warnaTeks) {
-    hasil.onSurface = preferensi.warnaTeks;
-  }
+  hasil.surface = permukaan(preferensi.warnaLatar, hasil.surface);
+  hasil.surfaceContainerLow = permukaan(
+    preferensi.warnaBilahSisi,
+    hasil.surfaceContainerLow,
+  );
+  hasil.surfaceContainerLowest = permukaan(
+    preferensi.warnaEditor,
+    hasil.surfaceContainerLowest,
+  );
 
+  const latar = [
+    hasil.surface,
+    hasil.surfaceContainerLow,
+    hasil.surfaceContainerLowest,
+    hasil.surfaceContainer,
+  ];
+  const terbaca = (teks: string) =>
+    latar.every((warna) => lulusKontrasTeks(warna, teks));
+  const teks = normalkanHex(preferensi.warnaTeks ?? "");
+  if (teks && terbaca(teks)) hasil.onSurface = teks;
+  if (!terbaca(hasil.onSurfaceVariant))
+    hasil.onSurfaceVariant = hasil.onSurface;
+  if (!terbaca(hasil.primary)) {
+    const aksen = Hct.fromInt(argbFromHex(hasil.primary));
+    hasil.primary = hexFromArgb(
+      Hct.from(aksen.hue, aksen.chroma, gelap ? 85 : 34).toInt(),
+    );
+  }
   return hasil;
 }
 
@@ -122,9 +163,13 @@ export function buatPeranWarna(
   preferensi: PreferensiPengguna,
   gelap: boolean,
 ): PeranWarna {
-  const sumber = Hct.fromInt(argbFromHex(preferensi.warnaBenih));
+  const benih = normalkanHex(preferensi.warnaBenih ?? "") ?? "#1A73E8";
+  const sumber = Hct.fromInt(argbFromHex(benih));
   const skema = new SchemeTonalSpot(sumber, gelap, 0);
-  return terapkanBaseline(peranDariSkema(skema), gelap, preferensi);
+  return terapkanBaseline(peranDariSkema(skema), gelap, {
+    ...preferensi,
+    warnaBenih: benih,
+  });
 }
 
 export function terapkanPeranKeDokumen(peran: PeranWarna): void {

@@ -1,7 +1,7 @@
 import { dapatkanBasisData } from "@/repositories/basis-data";
 import { buatId, sekarangIso } from "@/lib/id";
-import { KONTEN_KOSONG } from "@/lib/teks-blok";
-import type { Halaman, Workspace } from "@/types/domain";
+import { muatDataSampel } from "./repositori-sampel";
+import type { Workspace } from "@/types/domain";
 
 let janjiWorkspaceAwal: Promise<Workspace> | null = null;
 
@@ -24,34 +24,22 @@ async function buatWorkspaceAwalJikaPerlu(): Promise<Workspace> {
     diubahPada: waktu,
   };
 
-  const halamanAwal: Halaman = {
-    id: buatId(),
-    idWorkspace: workspace.id,
-    idInduk: null,
-    judul: "Catatan saya",
-    ikon: "edit_note",
-    sampul: "",
-    urutan: 0,
-    favorit: true,
-    dipin: false,
-    diSampah: false,
-    dihapusPada: null,
-    kontenJson: KONTEN_KOSONG,
-    dibuatPada: waktu,
-    diubahPada: waktu,
-    terakhirDibukaPada: waktu,
-    terkunci: false,
-  };
-
-  return db.transaction("rw", db.workspace, db.halaman, async () => {
-    const yangAda = await db.workspace.orderBy("diubahPada").first();
-    if (yangAda) {
-      return yangAda;
-    }
-    await db.workspace.add(workspace);
-    await db.halaman.add(halamanAwal);
-    return workspace;
-  });
+  return db.transaction(
+    "rw",
+    db.workspace,
+    db.halaman,
+    db.basisData,
+    db.cuplikan,
+    async () => {
+      const yangAda = await db.workspace.orderBy("diubahPada").first();
+      if (yangAda) {
+        return yangAda;
+      }
+      await db.workspace.add(workspace);
+      await muatDataSampel(workspace);
+      return workspace;
+    },
+  );
 }
 
 export async function daftarWorkspace(): Promise<Workspace[]> {

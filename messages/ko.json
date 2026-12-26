@@ -26,6 +26,9 @@
     "opsiHalaman": "Page options"
   },
   "beranda": {
+    "urutkan": "페이지 정렬",
+    "abjad": "제목",
+    "tanpaFavorit": "즐겨찾는 페이지가 없습니다.",
     "judul": "홈",
     "sambutan": "이 기기에 저장된 노트를 이어서 작성하세요.",
     "kosong": "아직 페이지가 없습니다. 첫 페이지를 만들어 글을 시작하세요.",

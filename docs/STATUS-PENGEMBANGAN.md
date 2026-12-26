@@ -1,7 +1,8 @@
 # Status pengembangan
 
-Versi paket: 0.2.0  
-Tanggal: 2026-12-25
+Versi paket: 0.3.0
+
+Tanggal: 2026-12-26
 
 | Area | Status |
 | --- | --- |
@@ -14,9 +15,12 @@ Tanggal: 2026-12-25
 | Dialog konfirmasi (bukan alert JS) | SUDAH DIUJI |
 | Menu halaman di bilah sisi (⋮ / klik kanan) | SUDAH DIUJI |
 | Ganti tema di bilah atas | SUDAH DIUJI |
-| Bilah aksi halaman (chip + menu opsi) | SUDAH DIUJI |
+| Bilah aksi halaman dan menu opsi | SUDAH DIUJI |
 | Kunci halaman persisten | SUDAH DIUJI |
 | Preset tema visual (Arus, Rona) | SUDAH DIUJI |
+| Filter favorit, urutan abjad, dan palet perintah | SUDAH DIUJI |
+| Impor Markdown dan pemulihan versi di editor | SUDAH DIUJI |
+| Nama dan status tugas di papan | SUDAH DIUJI |
 | Kolaborasi dan cloud | BELUM DIKERJAKAN |
 | Relasi dan rollup | BELUM DIKERJAKAN |
 | Impor arsip Notion | BELUM DIKERJAKAN |

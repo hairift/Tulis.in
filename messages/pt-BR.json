@@ -26,6 +26,9 @@
     "opsiHalaman": "Page options"
   },
   "beranda": {
+    "urutkan": "Ordenar páginas",
+    "abjad": "Título",
+    "tanpaFavorit": "Nenhuma página favorita.",
     "judul": "Inicio",
     "sambutan": "Continue escrevendo a partir das notas salvas neste dispositivo.",
     "kosong": "Ainda nao ha paginas. Crie a primeira para comecar a escrever.",

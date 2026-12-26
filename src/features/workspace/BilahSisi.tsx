@@ -47,6 +47,7 @@ function NodeHalaman({
   onBukaMenu: (id: string, anchor: { atas: number; kiri: number }) => void;
 }) {
   const tNav = useTranslations("nav");
+  const tHalaman = useTranslations("halaman");
   const anak = urutkanSaudara(semua, halaman.id);
 
   function bukaMenuDi(rect: DOMRect) {
@@ -60,11 +61,13 @@ function NodeHalaman({
     <li
       draggable
       onDragStart={(event) => {
+        event.stopPropagation();
         event.dataTransfer.setData("text/plain", halaman.id);
       }}
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => {
         event.preventDefault();
+        event.stopPropagation();
         const idSumber = event.dataTransfer.getData("text/plain");
         if (idSumber && idSumber !== halaman.id) {
           onPindahUrutan(idSumber, halaman.id);
@@ -72,6 +75,7 @@ function NodeHalaman({
       }}
       onContextMenu={(event) => {
         event.preventDefault();
+        event.stopPropagation();
         bukaMenuDi(new DOMRect(event.clientX, event.clientY, 0, 0));
       }}
     >
@@ -83,13 +87,17 @@ function NodeHalaman({
           onClick={() => onBuka(halaman.id)}
         >
           <Ikon nama={halaman.ikon || "description"} />
-          <span className="teks-potong">{halaman.judul || "Tanpa judul"}</span>
+          <span className="teks-potong">
+            {halaman.judul || tHalaman("tanpaJudul")}
+          </span>
         </button>
         <button
           type="button"
           className="tombol-ikon"
           aria-label={tNav("opsiHalaman")}
-          onClick={(event) => bukaMenuDi(event.currentTarget.getBoundingClientRect())}
+          onClick={(event) =>
+            bukaMenuDi(event.currentTarget.getBoundingClientRect())
+          }
         >
           <Ikon nama="more_vert" />
         </button>
@@ -131,6 +139,7 @@ function BarisHalamanCepat({
   onBukaMenu: (id: string, anchor: { atas: number; kiri: number }) => void;
 }) {
   const tNav = useTranslations("nav");
+  const tHalaman = useTranslations("halaman");
 
   return (
     <div
@@ -143,9 +152,15 @@ function BarisHalamanCepat({
         });
       }}
     >
-      <button type="button" className="item-nav" onClick={() => onBuka(halaman.id)}>
+      <button
+        type="button"
+        className="item-nav"
+        onClick={() => onBuka(halaman.id)}
+      >
         <Ikon nama={ikon} />
-        <span className="teks-potong">{halaman.judul || "Tanpa judul"}</span>
+        <span className="teks-potong">
+          {halaman.judul || tHalaman("tanpaJudul")}
+        </span>
       </button>
       <button
         type="button"
@@ -170,7 +185,7 @@ export function BilahSisi({
   halaman,
   idHalamanAktif,
   tampilan,
-  ciut,
+  ciut: ciutDesktop,
   terbukaMobile,
   onNavigasi,
   onTambahHalaman,
@@ -180,6 +195,7 @@ export function BilahSisi({
   onPindahUrutan,
   onUbahLebar,
 }: PropertiBilahSisi) {
+  const ciut = ciutDesktop && !terbukaMobile;
   const t = useTranslations("nav");
   const [menuHalaman, setMenuHalaman] = useState<{
     id: string;
@@ -191,49 +207,51 @@ export function BilahSisi({
     : null;
 
   function onBukaMenu(id: string, anchor: { atas: number; kiri: number }) {
-    setMenuHalaman({ id, anchor });
+    setMenuHalaman({
+      id,
+      anchor: {
+        atas: Math.max(8, Math.min(anchor.atas, window.innerHeight - 180)),
+        kiri: Math.max(8, anchor.kiri),
+      },
+    });
   }
   const favorit = halaman.filter((item) => item.favorit && !item.diSampah);
-  const terbaru = [...halaman]
-    .filter((item) => !item.diSampah && item.terakhirDibukaPada)
-    .sort((a, b) =>
-      (b.terakhirDibukaPada ?? "").localeCompare(a.terakhirDibukaPada ?? ""),
-    )
-    .slice(0, 5);
-
   return (
     <aside
       className={`bilah-sisi${terbukaMobile ? " terbuka" : ""}`}
-      aria-label={t("workspace")}
+      aria-label={workspace.nama}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && terbukaMobile && !menuHalaman)
+          onTutupMobile();
+      }}
     >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          padding: 12,
-          gap: 8,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-          <LogoMark />
-          {!ciut ? <strong>Tulis.in</strong> : null}
-        </div>
+      <div className="kepala-bilah">
+        {!ciut ? (
+          <div className="merek">
+            <LogoMark ukuran={30} />
+            <strong>Tulis.in</strong>
+          </div>
+        ) : null}
         <TombolIkon
-          ikon={ciut ? "left_panel_open" : "left_panel_close"}
-          label={ciut ? t("lebarkan") : t("ciutkan")}
-          onClick={onToggleCiut}
+          ikon={
+            terbukaMobile
+              ? "close"
+              : ciut
+                ? "left_panel_open"
+                : "left_panel_close"
+          }
+          label={
+            terbukaMobile ? t("tutupMenu") : ciut ? t("lebarkan") : t("ciutkan")
+          }
+          onClick={terbukaMobile ? onTutupMobile : onToggleCiut}
         />
       </div>
-      {!ciut ? (
-        <p style={{ margin: "0 16px 8px", color: "var(--warna-teks-sekunder)" }}>
-          {workspace.nama}
-        </p>
-      ) : null}
       <nav style={{ padding: "0 8px", display: "grid", gap: 4 }}>
         <button
           type="button"
           className="item-nav"
+          aria-label={t("beranda")}
+          title={ciut ? t("beranda") : undefined}
           aria-current={tampilan === "beranda" ? "page" : undefined}
           onClick={() => {
             onNavigasi("beranda");
@@ -246,6 +264,8 @@ export function BilahSisi({
         <button
           type="button"
           className="item-nav"
+          aria-label={t("cari")}
+          title={ciut ? t("cari") : undefined}
           aria-current={tampilan === "cari" ? "page" : undefined}
           onClick={() => {
             onNavigasi("cari");
@@ -260,14 +280,12 @@ export function BilahSisi({
         <div className="bilah-sisi-daftar">
           {favorit.length > 0 ? (
             <>
-              <p style={{ margin: "8px 8px 4px", color: "var(--warna-teks-sekunder)" }}>
-                {t("favorit")}
-              </p>
+              <p className="bagian-bilah">{t("favorit")}</p>
               {favorit.map((item) => (
                 <BarisHalamanCepat
                   key={item.id}
                   halaman={item}
-                  ikon="star"
+                  ikon={item.ikon || "description"}
                   onBuka={(id) => {
                     onNavigasi("halaman", id);
                     onTutupMobile();
@@ -277,28 +295,7 @@ export function BilahSisi({
               ))}
             </>
           ) : null}
-          {terbaru.length > 0 ? (
-            <>
-              <p style={{ margin: "8px 8px 4px", color: "var(--warna-teks-sekunder)" }}>
-                {t("terbaru")}
-              </p>
-              {terbaru.map((item) => (
-                <BarisHalamanCepat
-                  key={`baru-${item.id}`}
-                  halaman={item}
-                  ikon="schedule"
-                  onBuka={(id) => {
-                    onNavigasi("halaman", id);
-                    onTutupMobile();
-                  }}
-                  onBukaMenu={onBukaMenu}
-                />
-              ))}
-            </>
-          ) : null}
-          <p style={{ margin: "8px 8px 4px", color: "var(--warna-teks-sekunder)" }}>
-            {t("halaman")}
-          </p>
+          <p className="bagian-bilah">{t("halaman")}</p>
           <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
             {akar.map((item) => (
               <NodeHalaman
@@ -310,7 +307,10 @@ export function BilahSisi({
                   onNavigasi("halaman", id);
                   onTutupMobile();
                 }}
-                onTambah={(idInduk) => onTambahHalaman(idInduk)}
+                onTambah={(idInduk) => {
+                  onTambahHalaman(idInduk);
+                  onTutupMobile();
+                }}
                 onPindahUrutan={onPindahUrutan}
                 onBukaMenu={onBukaMenu}
               />
@@ -320,11 +320,16 @@ export function BilahSisi({
       ) : (
         <div style={{ flex: 1 }} />
       )}
-      <div style={{ padding: 8, display: "grid", gap: 4 }}>
+      <div className="kaki-bilah">
         <button
           type="button"
           className="item-nav"
-          onClick={() => onTambahHalaman(null)}
+          aria-label={t("tambahHalaman")}
+          title={ciut ? t("tambahHalaman") : undefined}
+          onClick={() => {
+            onTambahHalaman(null);
+            onTutupMobile();
+          }}
         >
           <Ikon nama="note_add" />
           {!ciut ? t("tambahHalaman") : null}
@@ -332,6 +337,8 @@ export function BilahSisi({
         <button
           type="button"
           className="item-nav"
+          aria-label={t("pengaturan")}
+          title={ciut ? t("pengaturan") : undefined}
           aria-current={tampilan === "pengaturan" ? "page" : undefined}
           onClick={() => {
             onNavigasi("pengaturan");
@@ -344,6 +351,8 @@ export function BilahSisi({
         <button
           type="button"
           className="item-nav"
+          aria-label={t("sampah")}
+          title={ciut ? t("sampah") : undefined}
           aria-current={tampilan === "sampah" ? "page" : undefined}
           onClick={() => {
             onNavigasi("sampah");
@@ -359,15 +368,30 @@ export function BilahSisi({
           type="button"
           className="pegangan-bilah"
           aria-label={t("ubahLebar")}
+          onKeyDown={(event) => {
+            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+            event.preventDefault();
+            const lebar = event.currentTarget.parentElement?.clientWidth ?? 280;
+            const tambah =
+              (event.key === "ArrowRight") !==
+              (document.documentElement.dir === "rtl");
+            onUbahLebar(
+              Math.min(420, Math.max(220, lebar + (tambah ? 16 : -16))),
+            );
+          }}
           onPointerDown={(event) => {
             event.preventDefault();
             const awalX = event.clientX;
-            const awalLebar = event.currentTarget.parentElement?.getBoundingClientRect().width ?? 280;
+            const awalLebar =
+              event.currentTarget.parentElement?.getBoundingClientRect()
+                .width ?? 280;
             const rtl = document.documentElement.dir === "rtl";
 
             function gerak(ev: PointerEvent) {
               const delta = rtl ? awalX - ev.clientX : ev.clientX - awalX;
-              onUbahLebar(Math.min(420, Math.max(220, Math.round(awalLebar + delta))));
+              onUbahLebar(
+                Math.min(420, Math.max(220, Math.round(awalLebar + delta))),
+              );
             }
 
             function selesai() {

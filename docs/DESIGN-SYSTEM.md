@@ -1,23 +1,15 @@
-# Design system
+# Sistem desain
 
-Tulis.in memakai Material Design 3 sebagai sistem utama.
+| Peran | Terang | Gelap |
+| --- | --- | --- |
+| Kanvas | `#FFFFFF` | `#15181E` |
+| Bilah sisi | `#F6F8FB` | `#1B1F27` |
+| Permukaan | `#EEF2F8` | `#242A35` |
+| Primer | `#205BD8` | `#90B8FF` |
+| Teks | `#192336` | `#EFF3FA` |
+| Teks sekunder | `#526075` | `#ABB7CB` |
+| Garis | `#E0E6EF` | `#363F50` |
 
-Token default terang:
+Gunakan peran warna di [skema-warna.ts](../src/lib/skema-warna.ts) untuk menjaga kontras ketika pengguna mengubah tema. Nilai warna asli tetap disimpan.
 
-- Latar: `#FFFFFF`
-- Bilah sisi: `#F8F9FA`
-- Permukaan: `#F1F3F4`
-- Primer: `#1A73E8`
-- Teks: `#202124`
-- Teks sekunder: `#5F6368`
-- Garis: `#DADCE0`
-
-Token default gelap:
-
-- Latar: `#121212`
-- Bilah sisi: `#1E1E1E`
-- Permukaan: `#292929`
-- Primer: `#A8C7FA`
-- Teks: `#E8EAED`
-
-Material UI dipakai sebagai fondasi provider. Tampilan aplikasi memakai token CSS, bukan tema MUI mentah.
+Monogram T berbentuk buku dengan sudut terlipat. README memakai `picture` untuk memilih logo dengan tulisan terang di GitHub mode gelap. Aset aplikasi berada di [brand](../public/brand) dan [icons](../public/icons).

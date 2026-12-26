@@ -4,13 +4,21 @@ import { useMemo, useRef, useState } from "react";
 import { DialogKonfirmasi } from "@/components/ui/DialogKonfirmasi";
 import { useTranslations } from "next-intl";
 import { DAFTAR_LOKAL, type KodeLokal } from "@/i18n/lokal";
-import { lulusKontrasTeks, normalkanHex } from "@/lib/warna";
-import { buatCadangan, pulihkanCadangan } from "@/repositories/repositori-cadangan";
+import { buatPeranWarna } from "@/lib/skema-warna";
+import { apakahGelap } from "@/lib/tema-dokumen";
+import { normalkanHex } from "@/lib/warna";
+import {
+  buatCadangan,
+  pulihkanCadangan,
+} from "@/repositories/repositori-cadangan";
 import { simpanPreferensi } from "@/repositories/repositori-preferensi";
-import { buatWorkspace, gantiNamaWorkspace } from "@/repositories/repositori-workspace";
+import {
+  buatWorkspace,
+  gantiNamaWorkspace,
+} from "@/repositories/repositori-workspace";
 import { useTokoAplikasi } from "@/stores/toko-aplikasi";
 import { KisiPresetTema } from "@/features/pengaturan/KisiPresetTema";
-import { DAFTAR_PRESET_TEMA, type IdPresetTema } from "@/lib/preset-tema";
+import { DAFTAR_PRESET_TEMA } from "@/lib/preset-tema";
 import {
   PREFERENSI_DEFAULT,
   type ModeTema,
@@ -22,20 +30,44 @@ interface PropertiPengaturan {
   onMuatUlang: () => Promise<void>;
 }
 
-export function TampilanPengaturan({ onPreferensi, onMuatUlang }: PropertiPengaturan) {
+export function TampilanPengaturan({
+  onPreferensi,
+  onMuatUlang,
+}: PropertiPengaturan) {
   const t = useTranslations("pengaturan");
   const tDialog = useTranslations("dialog");
   const preferensi = useTokoAplikasi((state) => state.preferensi);
   const workspace = useTokoAplikasi((state) => state.workspace);
   const [draf, setDraf] = useState(preferensi);
+  const [modeTersimpan, setModeTersimpan] = useState(preferensi.modeTema);
+  if (modeTersimpan !== preferensi.modeTema) {
+    setModeTersimpan(preferensi.modeTema);
+    setDraf({ ...draf, modeTema: preferensi.modeTema });
+  }
   const [pesan, setPesan] = useState<string | null>(null);
   const [konfirmasiPulih, setKonfirmasiPulih] = useState(false);
-  const [presetAktif, setPresetAktif] = useState<IdPresetTema | null>("bawaan");
   const berkasPulih = useRef<File | null>(null);
-
-  const latar = draf.warnaLatar ?? (draf.modeTema === "gelap" ? "#121212" : "#FFFFFF");
-  const teks = draf.warnaTeks ?? (draf.modeTema === "gelap" ? "#E8EAED" : "#202124");
-  const kontrasAman = lulusKontrasTeks(latar, teks);
+  const kunciWarna = [
+    "warnaBenih",
+    "warnaLatar",
+    "warnaBilahSisi",
+    "warnaEditor",
+    "warnaTeks",
+  ] as const;
+  const presetAktif =
+    DAFTAR_PRESET_TEMA.find((preset) => {
+      const contoh = preset.ubah(draf);
+      return kunciWarna.every((kunci) => contoh[kunci] === draf[kunci]);
+    })?.id ?? null;
+  const gelap = apakahGelap(draf);
+  const warna = useMemo(() => buatPeranWarna(draf, gelap), [draf, gelap]);
+  const sah = kunciWarna.every(
+    (kunci) => draf[kunci] === null || normalkanHex(draf[kunci]) !== null,
+  );
+  const kontrasAman =
+    !draf.warnaTeks ||
+    normalkanHex(draf.warnaTeks) === warna.onSurface ||
+    presetAktif !== null;
 
   const namaLokal = useMemo(
     () =>
@@ -56,7 +88,10 @@ export function TampilanPengaturan({ onPreferensi, onMuatUlang }: PropertiPengat
     [],
   );
 
-  function ubah<K extends keyof PreferensiPengguna>(kunci: K, nilai: PreferensiPengguna[K]) {
+  function ubah<K extends keyof PreferensiPengguna>(
+    kunci: K,
+    nilai: PreferensiPengguna[K],
+  ) {
     setDraf((saatIni) => ({ ...saatIni, [kunci]: nilai }));
   }
 
@@ -96,12 +131,14 @@ export function TampilanPengaturan({ onPreferensi, onMuatUlang }: PropertiPengat
       <div
         className="pratinjau-tema"
         style={{
-          background: latar,
-          color: teks,
+          background: warna.surface,
+          color: warna.onSurface,
           borderRadius: draf.radius,
         }}
       >
-        <span className="label-halus">Tulis.in</span>
+        <span className="label-halus" style={{ color: warna.primary }}>
+          Tulis.in
+        </span>
         <strong>{t("pratinjau")}</strong>
       </div>
       {!kontrasAman ? <p role="alert">{t("kontrasBuruk")}</p> : null}
@@ -135,7 +172,6 @@ export function TampilanPengaturan({ onPreferensi, onMuatUlang }: PropertiPengat
             if (!preset) {
               return;
             }
-            setPresetAktif(id);
             setDraf((saatIni) => preset.ubah(saatIni));
           }}
         />
@@ -144,13 +180,16 @@ export function TampilanPengaturan({ onPreferensi, onMuatUlang }: PropertiPengat
           {(
             [
               ["warnaBenih", draf.warnaBenih],
-              ["warnaLatar", draf.warnaLatar ?? (draf.modeTema === "gelap" ? "#121212" : "#FFFFFF")],
-              ["warnaBilahSisi", draf.warnaBilahSisi ?? (draf.modeTema === "gelap" ? "#1E1E1E" : "#F8F9FA")],
-              ["warnaEditor", draf.warnaEditor ?? (draf.modeTema === "gelap" ? "#121212" : "#FFFFFF")],
-              ["warnaTeks", draf.warnaTeks ?? (draf.modeTema === "gelap" ? "#E8EAED" : "#202124")],
+              ["warnaLatar", draf.warnaLatar ?? warna.surface],
+              [
+                "warnaBilahSisi",
+                draf.warnaBilahSisi ?? warna.surfaceContainerLow,
+              ],
+              ["warnaEditor", draf.warnaEditor ?? warna.surfaceContainerLowest],
+              ["warnaTeks", draf.warnaTeks ?? warna.onSurface],
             ] as const
           ).map(([kunci, nilai]) => (
-            <label key={kunci} className="bidang-label">
+            <div key={kunci} className="bidang-label">
               {t(kunci)}
               <span className="bidang-warna">
                 <input
@@ -168,6 +207,9 @@ export function TampilanPengaturan({ onPreferensi, onMuatUlang }: PropertiPengat
                 />
                 <input
                   className="bidang"
+                  aria-label={t(kunci) + " HEX"}
+                  aria-invalid={!normalkanHex(nilai)}
+                  placeholder="#RRGGBB"
                   value={nilai}
                   onChange={(event) => {
                     const hex = event.target.value;
@@ -176,11 +218,16 @@ export function TampilanPengaturan({ onPreferensi, onMuatUlang }: PropertiPengat
                       ubah("warnaBenih", sah ?? hex);
                       return;
                     }
-                    ubah(kunci, hex ? hex : null);
+                    ubah(kunci, hex);
                   }}
                 />
               </span>
-            </label>
+              {!normalkanHex(nilai) && (
+                <small role="alert" style={{ color: "var(--warna-kesalahan)" }}>
+                  #RRGGBB
+                </small>
+              )}
+            </div>
           ))}
         </div>
       </section>
@@ -224,7 +271,9 @@ export function TampilanPengaturan({ onPreferensi, onMuatUlang }: PropertiPengat
             min={560}
             max={1080}
             value={draf.lebarEditor}
-            onChange={(event) => ubah("lebarEditor", Number(event.target.value))}
+            onChange={(event) =>
+              ubah("lebarEditor", Number(event.target.value))
+            }
           />
         </label>
         <label className="bidang-label">
@@ -233,7 +282,10 @@ export function TampilanPengaturan({ onPreferensi, onMuatUlang }: PropertiPengat
             className="bidang"
             value={draf.kepadatan}
             onChange={(event) =>
-              ubah("kepadatan", event.target.value as PreferensiPengguna["kepadatan"])
+              ubah(
+                "kepadatan",
+                event.target.value as PreferensiPengguna["kepadatan"],
+              )
             }
           >
             <option value="nyaman">{t("nyaman")}</option>
@@ -251,15 +303,25 @@ export function TampilanPengaturan({ onPreferensi, onMuatUlang }: PropertiPengat
       </section>
 
       <div className="aksi-pengaturan">
-        <button type="button" className="tombol" onClick={() => void terapkan()}>
+        <button
+          type="button"
+          className="tombol"
+          disabled={!sah}
+          onClick={() => void terapkan()}
+        >
           {t("terapkan")}
         </button>
-        <button type="button" className="tombol nada" onClick={() => void reset()}>
+        <button
+          type="button"
+          className="tombol nada"
+          onClick={() => void reset()}
+        >
           {t("reset")}
         </button>
         <button
           type="button"
           className="tombol teks"
+          disabled={!sah}
           onClick={() => unduhJson("tulis-tema.json", draf)}
         >
           {t("eksporTema")}
@@ -273,7 +335,9 @@ export function TampilanPengaturan({ onPreferensi, onMuatUlang }: PropertiPengat
           defaultValue={workspace?.nama ?? ""}
           onBlur={(event) => {
             if (workspace) {
-              void gantiNamaWorkspace(workspace.id, event.target.value).then(onMuatUlang);
+              void gantiNamaWorkspace(workspace.id, event.target.value).then(
+                onMuatUlang,
+              );
             }
           }}
         />
@@ -294,7 +358,11 @@ export function TampilanPengaturan({ onPreferensi, onMuatUlang }: PropertiPengat
           <button
             type="button"
             className="tombol"
-            onClick={() => void buatCadangan().then((data) => unduhJson("tulis-cadangan.json", data))}
+            onClick={() =>
+              void buatCadangan().then((data) =>
+                unduhJson("tulis-cadangan.json", data),
+              )
+            }
           >
             {t("eksporCadangan")}
           </button>

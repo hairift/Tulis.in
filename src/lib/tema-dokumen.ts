@@ -17,6 +17,7 @@ export function terapkanPreferensiKeDokumen(preferensi: PreferensiPengguna): voi
   terapkanPeranKeDokumen(peran);
 
   const akar = document.documentElement;
+  akar.dataset.kepadatan = preferensi.kepadatan;
   akar.dataset.tema = gelap ? "gelap" : "terang";
   akar.dataset.kurangiGerak = preferensi.kurangiGerak ? "true" : "false";
   akar.style.colorScheme = gelap ? "dark" : "light";

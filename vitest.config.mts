@@ -4,6 +4,7 @@ import tsconfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig({
   plugins: [tsconfigPaths(), react()],
+  ssr: { noExternal: ["@material/material-color-utilities"] },
   test: {
     environment: "jsdom",
     setupFiles: ["./tests/setup.ts"],

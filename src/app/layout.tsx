@@ -14,7 +14,8 @@ export const metadata: Metadata = {
     "Workspace produktivitas local-first dengan block editor, database, personalisasi, dan Material Design 3.",
   applicationName: "Tulis.in",
   icons: {
-    icon: "/favicon.svg",
+    icon: { url: "/favicon.svg", type: "image/svg+xml", sizes: "any" },
+    apple: "/icons/apple-touch-icon.png",
   },
   manifest: "/manifest.webmanifest",
 };
@@ -48,11 +49,13 @@ export default function RootLayout({
       </head>
       <body>
         <AppRouterCacheProvider>{children}</AppRouterCacheProvider>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}`,
-          }}
-        />
+        {process.env.NODE_ENV === "production" && (
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}`,
+            }}
+          />
+        )}
       </body>
     </html>
   );

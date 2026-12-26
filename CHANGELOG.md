@@ -1,6 +1,15 @@
 # Catatan perubahan
 
-## Belum dirilis - 2026-12-25
+## 0.3.0 — 2026-12-26
+
+- Memperbarui monogram, logo GitHub untuk dua tema, favicon, dan ikon instalasi.
+- Menampilkan cuplikan halaman terakhir, filter favorit, dan urutan abjad di Beranda.
+- Memisahkan antrean simpan per halaman dan membatasi pembuatan sampel otomatis pada workspace awal.
+- Memperbarui editor setelah impor dan pemulihan versi serta mengindeks isi tabel dan blok bertingkat.
+- Menambahkan penyuntingan nama dan status langsung di papan tugas.
+- Menyesuaikan kontras warna kustom serta memperbarui galeri desktop dan ponsel.
+
+## 0.2.0 — 2026-12-25
 
 - Memperbaiki area kosong setelah muat ulang (sanitasi URL, navigasi Cari/Beranda)
 - Menyimpan status kunci halaman di IndexedDB

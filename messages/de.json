@@ -26,6 +26,9 @@
     "opsiHalaman": "Page options"
   },
   "beranda": {
+    "urutkan": "Seiten sortieren",
+    "abjad": "Titel",
+    "tanpaFavorit": "Noch keine Favoriten.",
     "judul": "Start",
     "sambutan": "Schreiben Sie an Notizen weiter, die auf diesem Gerat gespeichert sind.",
     "kosong": "Noch keine Seiten. Legen Sie die erste Seite an, um zu schreiben.",

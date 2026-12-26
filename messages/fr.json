@@ -26,6 +26,9 @@
     "opsiHalaman": "Page options"
   },
   "beranda": {
+    "urutkan": "Trier les pages",
+    "abjad": "Titre",
+    "tanpaFavorit": "Aucune page favorite.",
     "judul": "Accueil",
     "sambutan": "Reprenez l'ecriture a partir des notes enregistrees sur cet appareil.",
     "kosong": "Aucune page pour le moment. Creez la premiere pour commencer a ecrire.",

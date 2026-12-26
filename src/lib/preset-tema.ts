@@ -26,6 +26,7 @@ export const DAFTAR_PRESET_TEMA: DefinisiPresetTema[] = [
     gradasi: "linear-gradient(135deg, #fffefb 0%, #f7f4ee 100%)",
     ubah: (saatIni) => ({
       ...saatIni,
+      warnaBenih: "#996631",
       warnaLatar: "#FFFEFB",
       warnaBilahSisi: "#F7F4EE",
       warnaEditor: "#FFFEFB",

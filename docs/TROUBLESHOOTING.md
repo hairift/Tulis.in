@@ -14,4 +14,4 @@ Data terikat pada profil peramban dan origin. Pulihkan dari berkas cadangan jika
 
 ## Port 3000 terpakai
 
-Hentikan proses lama, lalu jalankan `pnpm dev` lagi.
+Jalankan `pnpm dev -p 3001` untuk memakai port lain. Setiap port memiliki penyimpanan lokal sendiri. Untuk membuka data lama, gunakan kembali alamat dan port asal.

@@ -26,6 +26,9 @@
     "opsiHalaman": "Opsi halaman"
   },
   "beranda": {
+    "urutkan": "Urutkan halaman",
+    "abjad": "Abjad",
+    "tanpaFavorit": "Belum ada halaman favorit.",
     "judul": "Beranda",
     "sambutan": "Lanjutkan tulisan yang tersimpan di perangkat ini.",
     "kosong": "Belum ada halaman. Buat halaman pertama untuk mulai menulis.",

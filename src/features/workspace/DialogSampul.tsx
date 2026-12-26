@@ -1,9 +1,17 @@
 "use client";
 
+import { normalkanHex } from "@/lib/warna";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-const WARNA_SAMPUL = ["#E8F0FE", "#F1F3F4", "#E6F4EA", "#FEF7E0", "#FCE8E6", "#F3E8FD"] as const;
+const WARNA_SAMPUL = [
+  "#E8F0FE",
+  "#F1F3F4",
+  "#E6F4EA",
+  "#FEF7E0",
+  "#FCE8E6",
+  "#F3E8FD",
+] as const;
 const SAMPUL_AWAL = WARNA_SAMPUL[0];
 
 interface PropertiDialogSampul {
@@ -12,7 +20,11 @@ interface PropertiDialogSampul {
   onSimpan: (sampul: string) => void;
 }
 
-export function DialogSampul({ nilaiAwal, onTutup, onSimpan }: PropertiDialogSampul) {
+export function DialogSampul({
+  nilaiAwal,
+  onTutup,
+  onSimpan,
+}: PropertiDialogSampul) {
   const t = useTranslations("halaman");
   const [nilai, setNilai] = useState(nilaiAwal || SAMPUL_AWAL);
 
@@ -29,7 +41,9 @@ export function DialogSampul({ nilaiAwal, onTutup, onSimpan }: PropertiDialogSam
         <p>{t("sampulKeterangan")}</p>
         <div
           className="pratinjau-sampul"
-          style={{ background: nilai || "var(--warna-permukaan)" }}
+          style={{
+            backgroundColor: normalkanHex(nilai) || "var(--warna-permukaan)",
+          }}
         />
         <div className="pilihan-sampul">
           {WARNA_SAMPUL.map((warna) => (
@@ -53,10 +67,19 @@ export function DialogSampul({ nilaiAwal, onTutup, onSimpan }: PropertiDialogSam
           />
         </label>
         <div className="aksi-pengaturan">
-          <button type="button" className="tombol" onClick={() => onSimpan(nilai)}>
+          <button
+            type="button"
+            className="tombol"
+            disabled={!normalkanHex(nilai)}
+            onClick={() => onSimpan(nilai.trim())}
+          >
             {t("sampulSimpan")}
           </button>
-          <button type="button" className="tombol nada" onClick={() => onSimpan("")}>
+          <button
+            type="button"
+            className="tombol nada"
+            onClick={() => onSimpan("")}
+          >
             {t("sampulHapus")}
           </button>
           <button type="button" className="tombol teks" onClick={onTutup}>

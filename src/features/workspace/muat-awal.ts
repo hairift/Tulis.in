@@ -2,20 +2,16 @@ import {
   daftarWorkspace,
   pastikanWorkspaceAwal,
 } from "@/repositories/repositori-workspace";
-import { daftarHalaman, dapatkanHalaman } from "@/repositories/repositori-halaman";
-import { muatPreferensi } from "@/repositories/repositori-preferensi";
 import {
-  muatDataSampel,
-  workspaceMasihKosong,
-} from "@/repositories/repositori-sampel";
-
-let janjiMuat: Promise<Awaited<ReturnType<typeof muatAwalSekali>>> | null = null;
+  daftarHalaman,
+  dapatkanHalaman,
+} from "@/repositories/repositori-halaman";
+import { muatPreferensi } from "@/repositories/repositori-preferensi";
+let janjiMuat: Promise<Awaited<ReturnType<typeof muatAwalSekali>>> | null =
+  null;
 
 async function muatAwalSekali() {
   const workspaceAwal = await pastikanWorkspaceAwal();
-  if (await workspaceMasihKosong(workspaceAwal.id)) {
-    await muatDataSampel(workspaceAwal);
-  }
   const preferensi = await muatPreferensi();
   const semuaWorkspace = await daftarWorkspace();
 

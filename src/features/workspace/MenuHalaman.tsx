@@ -46,14 +46,15 @@ export function MenuHalaman({
     }
     function esc(event: KeyboardEvent) {
       if (event.key === "Escape") {
+        event.stopPropagation();
         onTutup();
       }
     }
     window.addEventListener("mousedown", tutup);
-    window.addEventListener("keydown", esc);
+    window.addEventListener("keydown", esc, true);
     return () => {
       window.removeEventListener("mousedown", tutup);
-      window.removeEventListener("keydown", esc);
+      window.removeEventListener("keydown", esc, true);
     };
   }, [terbuka, onTutup]);
 
@@ -64,6 +65,7 @@ export function MenuHalaman({
   const item = (aksi: AksiMenuHalaman, label: string, bahaya = false) => (
     <button
       type="button"
+      disabled={terkunci && (aksi === "imporMarkdown" || aksi === "sampul")}
       className={`item-menu-halaman${bahaya ? " bahaya" : ""}`}
       onClick={() => {
         onAksi(aksi);
@@ -81,7 +83,10 @@ export function MenuHalaman({
       role="menu"
       style={{ top: anchor.atas, left: anchor.kiri }}
     >
-      {item("favorit", favorit ? t("halaman.batalFavorit") : t("halaman.favorit"))}
+      {item(
+        "favorit",
+        favorit ? t("halaman.batalFavorit") : t("halaman.favorit"),
+      )}
       {item("duplikat", t("halaman.duplikat"))}
       {item("kunci", terkunci ? t("halaman.bukaKunci") : t("halaman.kunci"))}
       {item("sampul", t("halaman.sampul"))}

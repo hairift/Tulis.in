@@ -1,70 +1,67 @@
 <p align="center">
-  <img src="./public/brand/logo-utama.svg" alt="Logo Tulis.in" width="168" height="32" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./public/brand/logo-utama-gelap.svg">
+    <img src="./public/brand/logo-utama.svg" width="245" height="65" alt="Tulis.in">
+  </picture>
 </p>
 
-# Tulis.in
+<p align="center">Catatan, halaman proyek, dan papan tugas di peramban Anda.</p>
 
-Your thoughts, your space.
+<p align="center">
+  <a href="./CHANGELOG.md"><img alt="Versi 0.3.0" src="https://img.shields.io/badge/versi-0.3.0-205BD8?logo=semver&logoColor=white"></a>
+  <a href="https://github.com/hairift/Tulis.in/actions/workflows/quality.yml"><img alt="Pemeriksaan kode" src="https://github.com/hairift/Tulis.in/actions/workflows/quality.yml/badge.svg"></a>
+  <a href="./LICENSE"><img alt="Lisensi proprietary" src="https://img.shields.io/badge/lisensi-proprietary-526075"></a>
+</p>
 
-![Lisensi proprietary](https://img.shields.io/badge/lisensi-proprietary-lightgrey)
-![Versi](https://img.shields.io/badge/versi-0.2.0-blue)
-![Next.js](https://img.shields.io/badge/Next.js-16.5.3-black)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.9.3-blue)
+## Mengenal Tulis.in
 
-## Tangkapan layar
+Buat halaman untuk setiap mata kuliah, susun subhalaman per topik, lalu buka kembali catatan terakhir dari Beranda. Tekan **Ctrl+K** atau **⌘K** untuk mencari judul dan isi catatan. Tekan **Enter** untuk membuka hasil pertama.
 
-Pratinjau diperbarui dari build terbaru ([cara memperbarui](./docs/screenshots/README.md)).
+Tulis.in menyimpan data di **IndexedDB** pada profil peramban yang Anda gunakan. Ekspor cadangan JSON melalui Pengaturan sebelum berpindah perangkat, mengganti alamat aplikasi, atau menghapus data situs. Belum ada sinkronisasi cloud.
 
-| Layar | Pratinjau |
-| --- | --- |
-| Workspace terang | ![Workspace terang](./docs/screenshots/01-workspace-terang.png) |
-| Workspace gelap | ![Workspace gelap](./docs/screenshots/02-workspace-gelap.png) |
-| Halaman & editor | ![Editor](./docs/screenshots/03-halaman-editor.png) |
-| Pengaturan & preset tema (Arus, Rona, …) | ![Pengaturan](./docs/screenshots/04-pengaturan-preset.png) |
-| Menu ⋮ di bilah sisi | ![Menu bilah sisi](./docs/screenshots/05-menu-bilah-sisi.png) |
+## Galeri
 
-## Ringkasan
+Klik gambar untuk melihat ukuran penuh. Semua contoh memakai data bawaan.
 
-Tulis.in adalah workspace catatan **local-first**: halaman bersarang, editor blok, basis data sederhana, dan data tersimpan di perangkat Anda.
+| Beranda terang | Beranda gelap |
+| :---: | :---: |
+| ![Daftar halaman dan favorit](./docs/screenshots/01-workspace-terang.png) | ![Beranda dengan tema gelap](./docs/screenshots/02-workspace-gelap.png) |
+| **Editor blok** | **Papan tugas** |
+| ![Catatan kerja dan daftar centang](./docs/screenshots/03-halaman-editor.png) | ![Tugas per status](./docs/screenshots/06-papan.png) |
+| **Pengaturan tampilan** | **Menu halaman** |
+| ![Pilihan tema dan warna](./docs/screenshots/04-pengaturan-preset.png) | ![Opsi halaman di bilah sisi](./docs/screenshots/05-menu-bilah-sisi.png) |
 
-## Fitur utama
+<details>
+<summary>Lihat Beranda di ponsel</summary>
+<p align="center"><img src="./docs/screenshots/07-ponsel.png" alt="Tampilan Beranda selebar 390 piksel" width="320"></p>
+</details>
 
-- Bilah sisi dengan **⋮** dan **klik kanan** (favorit, duplikat, sampah) pada setiap halaman
-- **Kunci halaman** tersimpan di IndexedDB (judul & editor terkunci sampai dibuka)
-- Bilah atas: pencarian, **ganti tema**, status simpan
-- Preset tema visual (Bawaan, Kertas, Arsip, **Arus**, **Rona**) + penyesuaian warna
-- Dialog konfirmasi dalam aplikasi (bukan popup peramban)
-- Markdown, palet `Ctrl+K`, sampah, cadangan JSON, PWA dasar
+## Mulai mengembangkan
 
-## Mulai cepat
+Gunakan Node.js 22 dan pnpm 10.19.0.
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Buka `http://localhost:3000`.
-
-## Pengujian
+Buka alamat yang ditampilkan di terminal. Untuk memeriksa build produksi, jalankan perintah berikut secara berurutan.
 
 ```bash
 pnpm lint
 pnpm typecheck
 pnpm test
-pnpm test:e2e
 pnpm build
+pnpm test:e2e
 ```
 
 ## Dokumentasi
 
-| Dokumen | Isi |
+| Kebutuhan | Panduan |
 | --- | --- |
-| [PANDUAN-PENGGUNA.md](./docs/PANDUAN-PENGGUNA.md) | Cara pakai |
-| [STATUS-PENGEMBANGAN.md](./docs/STATUS-PENGEMBANGAN.md) | Progres fitur |
-| [CHANGELOG.md](./CHANGELOG.md) | Catatan rilis |
-| [ARSITEKTUR.md](./docs/ARSITEKTUR.md) | Arsitektur teknis |
+| Menulis, memulihkan versi, dan mengelola tugas | [Panduan pengguna](./docs/PANDUAN-PENGGUNA.md) · [Basis data](./docs/BASIS-DATA.md) |
+| Mengatur tampilan | [Sistem desain](./docs/DESIGN-SYSTEM.md) · [Personalisasi](./docs/PERSONALISASI.md) |
+| Menjalankan dan menguji aplikasi | [Instalasi](./docs/INSTALASI.md) · [Pengujian](./docs/PENGUJIAN.md) · [Memperbarui galeri](./docs/screenshots/README.md) |
+| Memahami proyek | [Arsitektur](./docs/ARSITEKTUR.md) · [Status pengembangan](./docs/STATUS-PENGEMBANGAN.md) · [Catatan perubahan](./CHANGELOG.md) |
 
-## Lisensi & pemilik
-
-Proprietary · © 2026 **Muhammad Arif Triyana** · [LICENSE](./LICENSE)  
-Repositori: [github.com/hairift/Tulis.in](https://github.com/hairift/Tulis.in)
+© 2026 [Muhammad Arif Triyana](https://github.com/hairift) · [Lisensi proprietary](./LICENSE)

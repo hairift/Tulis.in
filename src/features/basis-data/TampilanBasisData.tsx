@@ -24,9 +24,7 @@ const TAMPILAN: JenisTampilanBasisData[] = [
   "kalender",
 ];
 
-function nilaiTeks(
-  nilai: BarisBasisData["nilai"][string] | undefined,
-): string {
+function nilaiTeks(nilai: BarisBasisData["nilai"][string] | undefined): string {
   if (nilai === null || nilai === undefined) {
     return "";
   }
@@ -74,7 +72,8 @@ function KalenderBasisData({
               : `${tahun}-${String(bulan + 1).padStart(2, "0")}-${String(hari).padStart(2, "0")}`;
           const isi = baris.filter(
             (item) =>
-              propertiTanggal && nilaiTeks(item.nilai[propertiTanggal]) === tanggal,
+              propertiTanggal &&
+              nilaiTeks(item.nilai[propertiTanggal]) === tanggal,
           );
           return (
             <div
@@ -105,7 +104,8 @@ function KalenderBasisData({
           )
           .map((item) => (
             <li key={item.id}>
-              {tanpaTanggal}: {propertiNama ? nilaiTeks(item.nilai[propertiNama]) : item.id}
+              {tanpaTanggal}:{" "}
+              {propertiNama ? nilaiTeks(item.nilai[propertiNama]) : item.id}
             </li>
           ))}
       </ul>
@@ -113,12 +113,17 @@ function KalenderBasisData({
   );
 }
 
-export function TampilanBasisData({ basis, onUbah }: PropertiTampilanBasisData) {
+export function TampilanBasisData({
+  basis,
+  onUbah,
+}: PropertiTampilanBasisData) {
   const t = useTranslations("basis");
   const [kueri, setKueri] = useState("");
   const propertiNama = basis.properti[0];
   const propertiStatus = basis.properti.find((item) => item.jenis === "status");
-  const propertiTanggal = basis.properti.find((item) => item.jenis === "tanggal");
+  const propertiTanggal = basis.properti.find(
+    (item) => item.jenis === "tanggal",
+  );
 
   const barisTersaring = useMemo(() => {
     const q = kueri.trim().toLowerCase();
@@ -141,11 +146,18 @@ export function TampilanBasisData({ basis, onUbah }: PropertiTampilanBasisData) 
     const waktu = sekarangIso();
     const baris: BarisBasisData = {
       id: buatId(),
-      nilai: {},
+      nilai: propertiStatus
+        ? { [propertiStatus.id]: propertiStatus.opsi[0]?.nama ?? "" }
+        : {},
       dibuatPada: waktu,
       diubahPada: waktu,
     };
-    await simpan({ ...basis, baris: [...basis.baris, baris] });
+    setKueri("");
+    await simpan({
+      ...basis,
+      tampilanAktif: basis.tampilanAktif === "papan" ? "papan" : "tabel",
+      baris: [...basis.baris, baris],
+    });
   }
 
   async function ubahNilai(
@@ -170,11 +182,16 @@ export function TampilanBasisData({ basis, onUbah }: PropertiTampilanBasisData) 
     const isi = basis.baris
       .map((baris) =>
         basis.properti
-          .map((properti) => `"${nilaiTeks(baris.nilai[properti.id]).replaceAll('"', '""')}"`)
+          .map(
+            (properti) =>
+              `"${nilaiTeks(baris.nilai[properti.id]).replaceAll('"', '""')}"`,
+          )
           .join(","),
       )
       .join("\n");
-    const blob = new Blob([`${header}\n${isi}`], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob([`${header}\n${isi}`], {
+      type: "text/csv;charset=utf-8",
+    });
     const url = URL.createObjectURL(blob);
     const tautan = document.createElement("a");
     tautan.href = url;
@@ -185,18 +202,26 @@ export function TampilanBasisData({ basis, onUbah }: PropertiTampilanBasisData) 
 
   return (
     <section>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+      <div
+        style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}
+      >
         {TAMPILAN.map((tampilan) => (
           <button
             key={tampilan}
             type="button"
-            className={basis.tampilanAktif === tampilan ? "tombol" : "tombol nada"}
+            className={
+              basis.tampilanAktif === tampilan ? "tombol" : "tombol nada"
+            }
             onClick={() => void simpan({ ...basis, tampilanAktif: tampilan })}
           >
             {t(tampilan)}
           </button>
         ))}
-        <button type="button" className="tombol teks" onClick={() => void tambahBaris()}>
+        <button
+          type="button"
+          className="tombol teks"
+          onClick={() => void tambahBaris()}
+        >
           {t("tambahBaris")}
         </button>
         <button type="button" className="tombol teks" onClick={unduhCsv}>
@@ -211,7 +236,9 @@ export function TampilanBasisData({ basis, onUbah }: PropertiTampilanBasisData) 
           onChange={(event) => setKueri(event.target.value)}
         />
       </label>
-      {barisTersaring.length === 0 ? <p className="kosong">{t("kosong")}</p> : null}
+      {barisTersaring.length === 0 ? (
+        <p className="kosong">{t("kosong")}</p>
+      ) : null}
 
       {basis.tampilanAktif === "tabel" ? (
         <div style={{ overflowX: "auto", marginTop: 16 }}>
@@ -248,16 +275,25 @@ export function TampilanBasisData({ basis, onUbah }: PropertiTampilanBasisData) 
                           type="checkbox"
                           checked={Boolean(baris.nilai[properti.id])}
                           onChange={(event) =>
-                            void ubahNilai(baris.id, properti.id, event.target.checked)
+                            void ubahNilai(
+                              baris.id,
+                              properti.id,
+                              event.target.checked,
+                            )
                           }
                           aria-label={properti.nama}
                         />
-                      ) : properti.jenis === "status" || properti.jenis === "pilih" ? (
+                      ) : properti.jenis === "status" ||
+                        properti.jenis === "pilih" ? (
                         <select
                           className="bidang"
                           value={nilaiTeks(baris.nilai[properti.id])}
                           onChange={(event) =>
-                            void ubahNilai(baris.id, properti.id, event.target.value)
+                            void ubahNilai(
+                              baris.id,
+                              properti.id,
+                              event.target.value,
+                            )
                           }
                           aria-label={properti.nama}
                         >
@@ -280,7 +316,9 @@ export function TampilanBasisData({ basis, onUbah }: PropertiTampilanBasisData) 
                                   const nilai = sumber
                                     ? (baris.nilai[sumber.id] ?? null)
                                     : null;
-                                  return Array.isArray(nilai) ? nilai.join(", ") : nilai;
+                                  return Array.isArray(nilai)
+                                    ? nilai.join(", ")
+                                    : nilai;
                                 }) ?? "",
                               );
                             } catch {
@@ -294,7 +332,11 @@ export function TampilanBasisData({ basis, onUbah }: PropertiTampilanBasisData) 
                           type={properti.jenis === "tanggal" ? "date" : "text"}
                           value={nilaiTeks(baris.nilai[properti.id])}
                           onChange={(event) =>
-                            void ubahNilai(baris.id, properti.id, event.target.value)
+                            void ubahNilai(
+                              baris.id,
+                              properti.id,
+                              event.target.value,
+                            )
                           }
                           aria-label={properti.nama}
                         />
@@ -328,7 +370,13 @@ export function TampilanBasisData({ basis, onUbah }: PropertiTampilanBasisData) 
             >
               <h3 style={{ marginTop: 0 }}>{opsi.nama}</h3>
               {barisTersaring
-                .filter((baris) => nilaiTeks(baris.nilai[propertiStatus.id]) === opsi.nama)
+                .filter((baris) => {
+                  const status = nilaiTeks(baris.nilai[propertiStatus.id]);
+                  return (
+                    (propertiStatus.opsi.find((item) => item.nama === status) ??
+                      propertiStatus.opsi[0]) === opsi
+                  );
+                })
                 .map((baris) => (
                   <article
                     key={baris.id}
@@ -340,9 +388,40 @@ export function TampilanBasisData({ basis, onUbah }: PropertiTampilanBasisData) 
                       marginBottom: 8,
                     }}
                   >
-                    {propertiNama
-                      ? nilaiTeks(baris.nilai[propertiNama.id]) || t("judul")
-                      : baris.id}
+                    {propertiNama && (
+                      <input
+                        className="bidang"
+                        aria-label={propertiNama.nama}
+                        placeholder={propertiNama.nama}
+                        value={nilaiTeks(baris.nilai[propertiNama.id])}
+                        onChange={(event) =>
+                          void ubahNilai(
+                            baris.id,
+                            propertiNama.id,
+                            event.target.value,
+                          )
+                        }
+                      />
+                    )}
+                    <select
+                      style={{ marginTop: 8 }}
+                      className="bidang"
+                      aria-label={propertiStatus.nama}
+                      value={opsi.nama}
+                      onChange={(event) =>
+                        void ubahNilai(
+                          baris.id,
+                          propertiStatus.id,
+                          event.target.value,
+                        )
+                      }
+                    >
+                      {propertiStatus.opsi.map((pilihan) => (
+                        <option key={pilihan.id} value={pilihan.nama}>
+                          {pilihan.nama}
+                        </option>
+                      ))}
+                    </select>
                   </article>
                 ))}
             </section>
@@ -373,7 +452,9 @@ export function TampilanBasisData({ basis, onUbah }: PropertiTampilanBasisData) 
                 padding: 12,
               }}
             >
-              {propertiNama ? nilaiTeks(baris.nilai[propertiNama.id]) || t("judul") : baris.id}
+              {propertiNama
+                ? nilaiTeks(baris.nilai[propertiNama.id]) || t("judul")
+                : baris.id}
             </li>
           ))}
         </ul>

@@ -7,7 +7,12 @@ import {
   kontenProyek,
   kontenRiset,
 } from "@/lib/blok-sampel";
-import type { BarisBasisData, BasisData, Halaman, Workspace } from "@/types/domain";
+import type {
+  BarisBasisData,
+  BasisData,
+  Halaman,
+  Workspace,
+} from "@/types/domain";
 
 function halamanDasar(
   idWorkspace: string,
@@ -37,28 +42,21 @@ function halamanDasar(
   };
 }
 
-export async function workspaceMasihKosong(idWorkspace: string): Promise<boolean> {
-  const halaman = await dapatkanBasisData()
-    .halaman.where("idWorkspace")
-    .equals(idWorkspace)
-    .toArray();
-  if (halaman.length !== 1) {
-    return false;
-  }
-  const satu = halaman[0];
-  return Boolean(satu && satu.judul === "Catatan saya" && !satu.kontenJson.includes("Catatan kerja"));
-}
-
 export async function muatDataSampel(workspace: Workspace): Promise<void> {
   const db = dapatkanBasisData();
   const waktu = sekarangIso();
 
-  const catatan = halamanDasar(workspace.id, "Catatan saya", kontenCatatanSaya(), {
-    ikon: "edit_note",
-    favorit: true,
-    urutan: 0,
-    sampul: "#E8F0FE",
-  });
+  const catatan = halamanDasar(
+    workspace.id,
+    "Catatan saya",
+    kontenCatatanSaya(),
+    {
+      ikon: "edit_note",
+      favorit: true,
+      urutan: 0,
+      sampul: "#E8F0FE",
+    },
+  );
   const jurnal = halamanDasar(workspace.id, "Jurnal harian", kontenJurnal(), {
     ikon: "menu_book",
     urutan: 1,
@@ -171,16 +169,32 @@ export async function muatDataSampel(workspace: Workspace): Promise<void> {
     diubahPada: waktu,
   };
 
-  await db.transaction("rw", db.halaman, db.basisData, db.workspace, async () => {
-    const lama = await db.halaman.where("idWorkspace").equals(workspace.id).toArray();
-    await db.halaman.bulkDelete(lama.map((item) => item.id));
-    const basisLama = await db.basisData.toArray();
-    const idLama = new Set(lama.map((item) => item.id));
-    await db.basisData.bulkDelete(
-      basisLama.filter((item) => idLama.has(item.idHalaman)).map((item) => item.id),
-    );
-    await db.halaman.bulkAdd([catatan, jurnal, proyek, riset, kuliah, tugas]);
-    await db.basisData.add(basis);
-    await db.workspace.update(workspace.id, { diubahPada: waktu });
-  });
+  await db.transaction(
+    "rw",
+    db.halaman,
+    db.basisData,
+    db.workspace,
+    db.cuplikan,
+    async () => {
+      const lama = await db.halaman
+        .where("idWorkspace")
+        .equals(workspace.id)
+        .toArray();
+      await db.cuplikan
+        .where("idHalaman")
+        .anyOf(lama.map((item) => item.id))
+        .delete();
+      await db.halaman.bulkDelete(lama.map((item) => item.id));
+      const basisLama = await db.basisData.toArray();
+      const idLama = new Set(lama.map((item) => item.id));
+      await db.basisData.bulkDelete(
+        basisLama
+          .filter((item) => idLama.has(item.idHalaman))
+          .map((item) => item.id),
+      );
+      await db.halaman.bulkAdd([catatan, jurnal, proyek, riset, kuliah, tugas]);
+      await db.basisData.add(basis);
+      await db.workspace.update(workspace.id, { diubahPada: waktu });
+    },
+  );
 }

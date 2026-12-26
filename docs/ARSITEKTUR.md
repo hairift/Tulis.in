@@ -5,7 +5,7 @@ Tulis.in adalah aplikasi Next.js App Router yang hampir seluruhnya berjalan di k
 ## Alur data
 
 1. `AplikasiTulis` memuat workspace dari IndexedDB melalui Dexie.
-2. Perubahan editor dijadwalkan 400 ms, lalu ditulis ke tabel `halaman`.
+2. Perubahan judul dan editor diantrekan per halaman selama 400 ms. Navigasi menunggu penyimpanan. Perubahan dan cuplikan disimpan dalam satu transaksi Dexie.
 3. Preferensi ditulis ke IndexedDB dan `localStorage`.
 4. Pencarian membangun indeks MiniSearch dari judul dan teks blok.
 

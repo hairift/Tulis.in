@@ -3,7 +3,10 @@
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Ikon } from "@/components/ui/Ikon";
-import { MenuHalaman, type AksiMenuHalaman } from "@/features/workspace/MenuHalaman";
+import {
+  MenuHalaman,
+  type AksiMenuHalaman,
+} from "@/features/workspace/MenuHalaman";
 
 interface PropertiBilahAksiHalaman {
   favorit: boolean;
@@ -22,7 +25,10 @@ export function BilahAksiHalaman({
 }: PropertiBilahAksiHalaman) {
   const t = useTranslations();
   const [menuTerbuka, setMenuTerbuka] = useState(false);
-  const [posisiMenu, setPosisiMenu] = useState<{ atas: number; kiri: number } | null>(null);
+  const [posisiMenu, setPosisiMenu] = useState<{
+    atas: number;
+    kiri: number;
+  } | null>(null);
   const inputImpor = useRef<HTMLInputElement>(null);
   const tombolMenu = useRef<HTMLButtonElement>(null);
 
@@ -31,23 +37,60 @@ export function BilahAksiHalaman({
     if (!rect) {
       return;
     }
-    setPosisiMenu({ atas: rect.bottom + 8, kiri: Math.min(rect.left, window.innerWidth - 280) });
+    setPosisiMenu({
+      atas: Math.max(8, Math.min(rect.bottom + 8, window.innerHeight * 0.22)),
+      kiri: Math.max(8, Math.min(rect.left, window.innerWidth - 264)),
+    });
     setMenuTerbuka(true);
   }
 
   return (
     <div className="bilah-aksi-halaman">
-      <button type="button" className="chip-aksi" onClick={() => onAksi("favorit")}>
-        {favorit ? t("halaman.batalFavorit") : t("halaman.favorit")}
+      <button
+        type="button"
+        className="chip-aksi"
+        title={favorit ? t("halaman.batalFavorit") : t("halaman.favorit")}
+        aria-label={favorit ? t("halaman.batalFavorit") : t("halaman.favorit")}
+        onClick={() => onAksi("favorit")}
+      >
+        <Ikon nama="star" />
+        <span className="label-aksi">
+          {favorit ? t("halaman.batalFavorit") : t("halaman.favorit")}
+        </span>
       </button>
-      <button type="button" className="chip-aksi" onClick={() => onAksi("duplikat")}>
-        {t("halaman.duplikat")}
+      <button
+        type="button"
+        className="chip-aksi"
+        title={t("halaman.duplikat")}
+        aria-label={t("halaman.duplikat")}
+        onClick={() => onAksi("duplikat")}
+      >
+        <Ikon nama="content_copy" />
+        <span className="label-aksi">{t("halaman.duplikat")}</span>
       </button>
-      <button type="button" className="chip-aksi" onClick={() => onAksi("kunci")}>
-        {terkunci ? t("halaman.bukaKunci") : t("halaman.kunci")}
+      <button
+        type="button"
+        className="chip-aksi"
+        title={terkunci ? t("halaman.bukaKunci") : t("halaman.kunci")}
+        aria-label={terkunci ? t("halaman.bukaKunci") : t("halaman.kunci")}
+        onClick={() => onAksi("kunci")}
+      >
+        <Ikon nama={terkunci ? "lock_open" : "lock"} />
+        <span className="label-aksi">
+          {terkunci ? t("halaman.bukaKunci") : t("halaman.kunci")}
+        </span>
       </button>
-      <button type="button" className="chip-aksi nada" onClick={() => onAksi("basis")}>
-        {punyaBasis ? t("basis.buka") : t("basis.buat")}
+      <button
+        type="button"
+        className="chip-aksi nada"
+        title={punyaBasis ? t("basis.buka") : t("basis.buat")}
+        aria-label={punyaBasis ? t("basis.buka") : t("basis.buat")}
+        onClick={() => onAksi("basis")}
+      >
+        <Ikon nama="table_chart" />
+        <span className="label-aksi">
+          {punyaBasis ? t("basis.buka") : t("basis.buat")}
+        </span>
       </button>
       <button
         ref={tombolMenu}

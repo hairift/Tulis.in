@@ -26,6 +26,9 @@
     "opsiHalaman": "Page options"
   },
   "beranda": {
+    "urutkan": "Sort pages",
+    "abjad": "Title",
+    "tanpaFavorit": "No favorite pages yet.",
     "judul": "Home",
     "sambutan": "Continue writing from notes stored on this device.",
     "kosong": "No pages yet. Create the first page to start writing.",

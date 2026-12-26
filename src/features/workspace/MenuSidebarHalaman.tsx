@@ -34,14 +34,15 @@ export function MenuSidebarHalaman({
     }
     function esc(event: KeyboardEvent) {
       if (event.key === "Escape") {
+        event.stopPropagation();
         onTutup();
       }
     }
     window.addEventListener("mousedown", tutup);
-    window.addEventListener("keydown", esc);
+    window.addEventListener("keydown", esc, true);
     return () => {
       window.removeEventListener("mousedown", tutup);
-      window.removeEventListener("keydown", esc);
+      window.removeEventListener("keydown", esc, true);
     };
   }, [terbuka, onTutup]);
 

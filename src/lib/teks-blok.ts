@@ -1,20 +1,12 @@
-interface NodeTeks {
-  type?: string;
-  text?: string;
-  content?: NodeTeks[];
-  children?: NodeTeks[];
-}
-
-function kumpulkanTeks(node: NodeTeks | undefined, keluaran: string[]): void {
-  if (!node) {
+function kumpulkanTeks(node: unknown, keluaran: string[]): void {
+  if (Array.isArray(node)) {
+    for (const anak of node) kumpulkanTeks(anak, keluaran);
     return;
   }
-  if (typeof node.text === "string") {
-    keluaran.push(node.text);
-  }
-  const anak = node.content ?? node.children ?? [];
-  for (const item of anak) {
-    kumpulkanTeks(item, keluaran);
+  if (!node || typeof node !== "object") return;
+  if ("text" in node && typeof node.text === "string") keluaran.push(node.text);
+  for (const kunci of ["content", "children", "rows", "cells"] as const) {
+    if (kunci in node) kumpulkanTeks(Reflect.get(node, kunci), keluaran);
   }
 }
 
@@ -26,7 +18,7 @@ export function ekstrakTeksDariKonten(kontenJson: string): string {
     }
     const keluaran: string[] = [];
     for (const blok of parsed) {
-      kumpulkanTeks(blok as NodeTeks, keluaran);
+      kumpulkanTeks(blok, keluaran);
     }
     return keluaran.join(" ").replace(/\s+/g, " ").trim();
   } catch {

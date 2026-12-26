@@ -18,7 +18,9 @@ import { simpanPreferensi } from "@/repositories/repositori-preferensi";
 import { muatAwalAplikasi } from "@/features/workspace/muat-awal";
 import { arahTeks, type KodeLokal } from "@/i18n/lokal";
 import { muatPesan } from "@/i18n/muat-pesan";
-import { buatId, sekarangIso } from "@/lib/id";
+import { useSimpanHalaman } from "./useSimpanHalaman";
+import { Ikon } from "@/components/ui/Ikon";
+import { sekarangIso } from "@/lib/id";
 import { buatIndeksPencarian, cariHalaman } from "@/lib/pencarian";
 import {
   ekstrakTeksDariKonten,
@@ -39,17 +41,22 @@ import {
   perbaruiHalaman,
   pindahkanKeSampah,
   pulihkanDariSampah,
-  simpanCuplikan,
   tandaiDibuka,
 } from "@/repositories/repositori-halaman";
-import { dapatkanBasisData } from "@/repositories/basis-data";
+
 import { kontenKeMarkdown, markdownKeKonten } from "@/lib/markdown";
 import { muatDataSampel } from "@/repositories/repositori-sampel";
 import { useTokoAplikasi, type TampilanUtama } from "@/stores/toko-aplikasi";
-import type { BasisData, Halaman, ModeTema, PreferensiPengguna } from "@/types/domain";
+import type {
+  BasisData,
+  Halaman,
+  ModeTema,
+  PreferensiPengguna,
+} from "@/types/domain";
 
 const EditorBlok = dynamic(
-  () => import("@/features/editor/EditorBlok").then((modul) => modul.EditorBlok),
+  () =>
+    import("@/features/editor/EditorBlok").then((modul) => modul.EditorBlok),
   { ssr: false, loading: () => <p className="memuat">...</p> },
 );
 
@@ -85,7 +92,9 @@ function sesuaikanRuteSetelahMuat(
   if (!url.idHalaman) {
     return { tampilan: "beranda", idHalaman: null };
   }
-  const ada = halaman.some((item) => item.id === url.idHalaman && !item.diSampah);
+  const ada = halaman.some(
+    (item) => item.id === url.idHalaman && !item.diSampah,
+  );
   if (!ada) {
     return { tampilan: "beranda", idHalaman: null };
   }
@@ -108,11 +117,11 @@ function IsiAplikasi() {
   const t = useTranslations();
   const toko = useTokoAplikasi();
   const [kueri, setKueri] = useState("");
-  const [hasilCari, setHasilCari] = useState<{ id: string; judul: string }[]>([]);
+  const [kueriPalet, setKueriPalet] = useState("");
   const [basisAktif, setBasisAktif] = useState<BasisData | null>(null);
-  const [riwayat, setRiwayat] = useState<
-    { id: string; judul: string; kontenJson: string; disimpanPada: string }[]
-  >([]);
+  const { riwayat, setRiwayat, jalankanSimpan, jadwalkanSimpan } =
+    useSimpanHalaman();
+  const [revisi, setRevisi] = useState(0);
   const [dialogSampul, setDialogSampul] = useState(false);
   const [konfirmasi, setKonfirmasi] = useState<{
     judul: string;
@@ -121,20 +130,19 @@ function IsiAplikasi() {
     bahaya?: boolean;
   } | null>(null);
   const resolverKonfirmasi = useRef<((setuju: boolean) => void) | null>(null);
-  const timerSimpan = useRef<number | null>(null);
-  const antreanSimpan = useRef<{ id: string; perubahan: Partial<Halaman> } | null>(
-    null,
+  const halamanAktif = toko.halaman.find(
+    (item) => item.id === toko.idHalamanAktif,
   );
-  const halamanAktif = toko.halaman.find((item) => item.id === toko.idHalamanAktif);
 
   const muatUlang = useCallback(async () => {
+    if (!(await jalankanSimpan())) return;
     const awal = await muatAwalAplikasi();
     toko.setWorkspace(awal.workspace);
     toko.setDaftarWorkspace(awal.semuaWorkspace);
     toko.setHalaman(awal.halaman);
     toko.setPreferensi(awal.preferensi);
     terapkanPreferensiKeDokumen(awal.preferensi);
-  }, [toko]);
+  }, [toko, jalankanSimpan]);
 
   useEffect(() => {
     let batal = false;
@@ -180,6 +188,7 @@ function IsiAplikasi() {
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
+        setKueriPalet("");
         toko.setPaletTerbuka(!toko.paletTerbuka);
       }
       if (event.key === "Escape") {
@@ -191,27 +200,44 @@ function IsiAplikasi() {
     return () => window.removeEventListener("keydown", onKey);
   }, [toko]);
 
-  const indeks = useMemo(() => buatIndeksPencarian(toko.halaman), [toko.halaman]);
+  const pencarianAktif = toko.paletTerbuka || toko.tampilan === "cari";
+  const indeks = useMemo(
+    () => (pencarianAktif ? buatIndeksPencarian(toko.halaman) : null),
+    [pencarianAktif, toko.halaman],
+  );
+  const hasilCari = indeks ? cariHalaman(indeks, kueri) : [];
+  const hasilPalet = indeks ? cariHalaman(indeks, kueriPalet) : [];
 
   async function navigasi(tampilan: TampilanUtama, idHalaman?: string) {
-    toko.setTampilan(tampilan);
+    if (!(await jalankanSimpan())) return;
+    const idBaru = tampilanButuhIdHalaman(tampilan)
+      ? (idHalaman ?? toko.idHalamanAktif)
+      : null;
     toko.setBilahSisiTerbukaMobile(false);
-    const butuhHalaman = tampilanButuhIdHalaman(tampilan);
-    const idBaru = butuhHalaman ? (idHalaman ?? toko.idHalamanAktif) : null;
-
-    if (butuhHalaman && idBaru) {
-      toko.setIdHalamanAktif(idBaru);
-      await tandaiDibuka(idBaru);
-      const basis = await dapatkanBasisDataMenurutHalaman(idBaru);
-      setBasisAktif(basis ?? null);
-      setRiwayat(await daftarCuplikan(idBaru));
-    } else {
-      toko.setIdHalamanAktif(null);
-      setBasisAktif(null);
-      setRiwayat([]);
-    }
-
+    toko.setIdHalamanAktif(idBaru);
+    toko.setTampilan(tampilan);
+    setBasisAktif(null);
+    setRiwayat([]);
     tulisUrl(tampilan, idBaru);
+    document.getElementById("konten-utama")?.scrollTo(0, 0);
+    if (idBaru) {
+      const saatIni = useTokoAplikasi.getState();
+      saatIni.setHalaman(
+        saatIni.halaman.map((item) =>
+          item.id === idBaru
+            ? { ...item, terakhirDibukaPada: sekarangIso() }
+            : item,
+        ),
+      );
+      const [, basis, versi] = await Promise.all([
+        tandaiDibuka(idBaru),
+        dapatkanBasisDataMenurutHalaman(idBaru),
+        daftarCuplikan(idBaru),
+      ]);
+      if (useTokoAplikasi.getState().idHalamanAktif !== idBaru) return;
+      setBasisAktif(basis ?? null);
+      setRiwayat(versi);
+    }
   }
 
   function mintaKonfirmasi(opsi: {
@@ -242,6 +268,7 @@ function IsiAplikasi() {
   }
 
   async function aksiSidebarHalaman(id: string, aksi: AksiSidebarHalaman) {
+    if (!(await jalankanSimpan())) return;
     if (aksi === "favorit") {
       const halaman = toko.halaman.find((item) => item.id === id);
       if (!halaman) {
@@ -260,18 +287,28 @@ function IsiAplikasi() {
     if (aksi === "sampah") {
       await pindahkanKeSampah(id);
       await muatUlang();
-      if (toko.idHalamanAktif === id) {
+      if (
+        toko.idHalamanAktif &&
+        useTokoAplikasi
+          .getState()
+          .halaman.some(
+            (item) => item.id === toko.idHalamanAktif && item.diSampah,
+          )
+      ) {
         await navigasi("beranda");
       }
     }
   }
 
   async function jalankanAksiHalaman(aksi: AksiMenuHalaman) {
+    if (!(await jalankanSimpan())) return;
     if (!halamanAktif) {
       return;
     }
     if (aksi === "favorit") {
-      await perbaruiHalaman(halamanAktif.id, { favorit: !halamanAktif.favorit });
+      await perbaruiHalaman(halamanAktif.id, {
+        favorit: !halamanAktif.favorit,
+      });
       await muatUlang();
       return;
     }
@@ -301,7 +338,10 @@ function IsiAplikasi() {
     if (aksi === "basis") {
       const basis = basisAktif
         ? basisAktif
-        : await buatBasisData(halamanAktif.id, halamanAktif.judul || t("basis.judul"));
+        : await buatBasisData(
+            halamanAktif.id,
+            halamanAktif.judul || t("basis.judul"),
+          );
       setBasisAktif(basis);
       toko.setTampilan("basis");
       tulisUrl("basis", halamanAktif.id);
@@ -320,6 +360,7 @@ function IsiAplikasi() {
   }
 
   async function tambahHalaman(idInduk?: string | null) {
+    if (!(await jalankanSimpan())) return;
     if (!toko.workspace) {
       return;
     }
@@ -331,54 +372,19 @@ function IsiAplikasi() {
     await navigasi("halaman", halaman.id);
   }
 
-  async function jalankanSimpan() {
-    const antrean = antreanSimpan.current;
-    if (!antrean) {
+  async function gantiKonten(perubahan: {
+    judul?: string;
+    kontenJson: string;
+  }) {
+    const aktif = useTokoAplikasi
+      .getState()
+      .halaman.find((item) => item.id === halamanAktif?.id);
+    if (!aktif || aktif.terkunci || aktif.diSampah || !(await jalankanSimpan()))
       return;
-    }
-    antreanSimpan.current = null;
-    try {
-      await perbaruiHalaman(antrean.id, antrean.perubahan);
-      if (toko.workspace) {
-        const daftar = await daftarHalaman(toko.workspace.id);
-        toko.setHalaman(daftar);
-        const terkini = daftar.find((item) => item.id === antrean.id);
-        if (terkini) {
-          await simpanCuplikan(terkini);
-        }
-      }
-      toko.setStatusSimpan("tersimpan");
-    } catch {
-      toko.setStatusSimpan("gagal");
-    }
+    jadwalkanSimpan(aktif.id, perubahan);
+    setRevisi((n) => n + 1);
+    await jalankanSimpan();
   }
-
-  function jadwalkanSimpan(id: string, perubahan: Partial<Halaman>) {
-    toko.setStatusSimpan("menyimpan");
-    antreanSimpan.current = {
-      id,
-      perubahan: { ...antreanSimpan.current?.perubahan, ...perubahan },
-    };
-    if (timerSimpan.current) {
-      window.clearTimeout(timerSimpan.current);
-    }
-    timerSimpan.current = window.setTimeout(() => {
-      void jalankanSimpan();
-    }, 400);
-  }
-
-  useEffect(() => {
-    const flush = () => {
-      if (timerSimpan.current) {
-        window.clearTimeout(timerSimpan.current);
-      }
-      void jalankanSimpan();
-    };
-    window.addEventListener("pagehide", flush);
-    return () => window.removeEventListener("pagehide", flush);
-    // Flush memakai ref antrean agar perubahan terakhir tidak hilang saat muat ulang.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   if (toko.galatMuat) {
     return <p className="galat">{t("status.galat")}</p>;
@@ -442,7 +448,9 @@ function IsiAplikasi() {
             return;
           }
           void perbaruiHalaman(sumber.id, { urutan: target.urutan }).then(() =>
-            perbaruiHalaman(target.id, { urutan: sumber.urutan }).then(muatUlang),
+            perbaruiHalaman(target.id, { urutan: sumber.urutan }).then(
+              muatUlang,
+            ),
           );
         }}
         onUbahLebar={(lebar) => {
@@ -458,6 +466,7 @@ function IsiAplikasi() {
           };
           toko.setPreferensi(berikutnya);
           terapkanPreferensiKeDokumen(berikutnya);
+          void simpanPreferensi({ bilahSisiCiut: berikutnya.bilahSisiCiut });
         }}
         onTutupMobile={() => toko.setBilahSisiTerbukaMobile(false)}
       />
@@ -473,9 +482,15 @@ function IsiAplikasi() {
           <button
             type="button"
             className="tombol teks"
-            onClick={() => toko.setPaletTerbuka(true)}
+            aria-label={t("palet.judul")}
+            onClick={() => {
+              setKueriPalet("");
+              toko.setPaletTerbuka(true);
+            }}
           >
-            {t("nav.cari")}
+            <Ikon nama="search" />{" "}
+            <span className="label-palet">{t("palet.judul")}</span>{" "}
+            <kbd>Ctrl K</kbd>
           </button>
           <div className="bilah-atas-kanan">
             <TombolIkon
@@ -483,7 +498,7 @@ function IsiAplikasi() {
               label={t("nav.ubahTema")}
               onClick={() => void geserTema()}
             />
-            <span className="status-simpan">
+            <span className="status-simpan" role="status">
               {toko.statusSimpan === "menyimpan"
                 ? t("halaman.menyimpan")
                 : toko.statusSimpan === "gagal"
@@ -547,9 +562,11 @@ function IsiAplikasi() {
             >
               {halamanAktif.sampul ? (
                 <div
+                  className="sampul-kartu"
+                  data-ikon={halamanAktif.ikon}
                   style={{
-                    height: 140,
-                    background: halamanAktif.sampul,
+                    height: 108,
+                    backgroundColor: halamanAktif.sampul,
                     borderRadius: "var(--radius)",
                     marginBottom: 16,
                   }}
@@ -568,8 +585,7 @@ function IsiAplikasi() {
                 onImporFile={(berkas) => {
                   void berkas.text().then(async (teks) => {
                     const kontenJson = await markdownKeKonten(teks);
-                    await perbaruiHalaman(halamanAktif.id, { kontenJson });
-                    await muatUlang();
+                    await gantiKonten({ kontenJson });
                   });
                 }}
               />
@@ -581,76 +597,77 @@ function IsiAplikasi() {
                 disabled={Boolean(halamanAktif.terkunci)}
                 onChange={(event) => {
                   const judul = event.target.value;
-                  toko.setHalaman(
-                    toko.halaman.map((item) =>
-                      item.id === halamanAktif.id ? { ...item, judul } : item,
-                    ),
-                  );
                   jadwalkanSimpan(halamanAktif.id, { judul });
                 }}
               />
-              <p style={{ color: "var(--warna-teks-sekunder)" }}>
-                {toko.workspace.nama} · {t("halaman.tersimpan")}
-              </p>
               <EditorBlok
-                key={halamanAktif.id}
+                key={halamanAktif.id + ":" + revisi}
                 kontenJson={halamanAktif.kontenJson}
                 dapatDiedit={!halamanAktif.terkunci}
                 gelap={apakahGelap(toko.preferensi)}
                 lokal={toko.preferensi.lokal}
                 placeholder={t("editor.placeholder")}
                 onUbah={(kontenJson) => {
-                  toko.setHalaman(
-                    toko.halaman.map((item) =>
-                      item.id === halamanAktif.id ? { ...item, kontenJson } : item,
-                    ),
-                  );
                   jadwalkanSimpan(halamanAktif.id, { kontenJson });
                 }}
               />
               <p style={{ color: "var(--warna-teks-sekunder)" }}>
                 {t("halaman.jumlahKata", { jumlah: jumlahKata })} ·{" "}
                 {t("halaman.jumlahKarakter", { jumlah: teksHalaman.length })} ·{" "}
-                {t("halaman.waktuBaca", { jumlah: perkiraanMenitBaca(jumlahKata) })}
+                {t("halaman.waktuBaca", {
+                  jumlah: perkiraanMenitBaca(jumlahKata),
+                })}
               </p>
-              <h2>{t("halaman.tautanBalik")}</h2>
-              {tautanBalik.length === 0 ? (
-                <p>{t("halaman.tidakAdaTautanBalik")}</p>
-              ) : (
+              <details>
+                <summary>
+                  {t("halaman.tautanBalik")} ({tautanBalik.length})
+                </summary>
+                {tautanBalik.length === 0 ? (
+                  <p>{t("halaman.tidakAdaTautanBalik")}</p>
+                ) : (
+                  <ul>
+                    {tautanBalik.map((item) => (
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          className="tombol teks"
+                          onClick={() => void navigasi("halaman", item.id)}
+                        >
+                          {item.judul || t("halaman.tanpaJudul")}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </details>
+              <details>
+                <summary>
+                  {t("halaman.riwayat")} ({riwayat.length})
+                </summary>
                 <ul>
-                  {tautanBalik.map((item) => (
-                    <li key={item.id}>
+                  {riwayat.map((cuplikan) => (
+                    <li key={cuplikan.id}>
+                      {cuplikan.judul || t("halaman.tanpaJudul")} ·{" "}
+                      {new Date(cuplikan.disimpanPada).toLocaleString(
+                        toko.preferensi.lokal,
+                      )}
                       <button
                         type="button"
                         className="tombol teks"
-                        onClick={() => void navigasi("halaman", item.id)}
+                        onClick={() =>
+                          void gantiKonten({
+                            judul: cuplikan.judul,
+                            kontenJson: cuplikan.kontenJson,
+                          })
+                        }
+                        disabled={halamanAktif.terkunci}
                       >
-                        {item.judul || t("halaman.tanpaJudul")}
+                        {t("halaman.pulihkanVersi")}
                       </button>
                     </li>
                   ))}
                 </ul>
-              )}
-              <h2>{t("halaman.riwayat")}</h2>
-              <ul>
-                {riwayat.map((cuplikan) => (
-                  <li key={cuplikan.id}>
-                    {cuplikan.judul || t("halaman.tanpaJudul")} · {cuplikan.disimpanPada}
-                    <button
-                      type="button"
-                      className="tombol teks"
-                      onClick={() =>
-                        void perbaruiHalaman(halamanAktif.id, {
-                          judul: cuplikan.judul,
-                          kontenJson: cuplikan.kontenJson,
-                        }).then(muatUlang)
-                      }
-                    >
-                      {t("halaman.pulihkanVersi")}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              </details>
             </article>
           ) : null}
 
@@ -695,18 +712,9 @@ function IsiAplikasi() {
                 className="bidang"
                 value={kueri}
                 placeholder={t("cari.placeholder")}
-                onChange={(event) => {
-                  const nilai = event.target.value;
-                  setKueri(nilai);
-                  setHasilCari(cariHalaman(indeks, nilai));
-                  if (nilai.trim()) {
-                    void dapatkanBasisData().pencarian.put({
-                      id: buatId(),
-                      kueri: nilai,
-                      dicariPada: sekarangIso(),
-                    });
-                  }
-                }}
+                autoFocus
+                aria-label={t("cari.judul")}
+                onChange={(event) => setKueri(event.target.value)}
               />
               {kueri && hasilCari.length === 0 ? (
                 <p className="kosong">{t("cari.kosong")}</p>
@@ -729,6 +737,14 @@ function IsiAplikasi() {
 
           {toko.tampilan === "basis" && basisAktif ? (
             <section className="basis-bungkus">
+              <button
+                type="button"
+                className="tombol teks"
+                onClick={() => void navigasi("halaman", basisAktif.idHalaman)}
+              >
+                <Ikon nama="arrow_back" />
+                {halamanAktif?.judul || t("halaman.tanpaJudul")}
+              </button>
               <h1>{basisAktif.judul}</h1>
               <TampilanBasisData basis={basisAktif} onUbah={setBasisAktif} />
             </section>
@@ -746,6 +762,8 @@ function IsiAplikasi() {
             style={{
               width: "min(560px, calc(100vw - 32px))",
               margin: "12vh auto",
+              maxHeight: "76dvh",
+              overflowY: "auto",
               padding: 16,
             }}
             onClick={(event) => event.stopPropagation()}
@@ -754,11 +772,20 @@ function IsiAplikasi() {
               className="bidang"
               autoFocus
               placeholder={t("palet.placeholder")}
-              value={kueri}
-              onChange={(event) => {
-                setKueri(event.target.value);
-                setHasilCari(cariHalaman(indeks, event.target.value));
+              value={kueriPalet}
+              aria-label={t("palet.judul")}
+              onKeyDown={(event) => {
+                const pertama = hasilPalet[0];
+                if (
+                  event.key === "Enter" &&
+                  pertama &&
+                  !event.nativeEvent.isComposing
+                ) {
+                  toko.setPaletTerbuka(false);
+                  void navigasi("halaman", pertama.id);
+                }
               }}
+              onChange={(event) => setKueriPalet(event.target.value)}
             />
             <div style={{ display: "grid", gap: 4, marginTop: 12 }}>
               <button
@@ -781,7 +808,7 @@ function IsiAplikasi() {
               >
                 {t("palet.bukaPengaturan")}
               </button>
-              {hasilCari.map((item) => (
+              {hasilPalet.map((item) => (
                 <button
                   key={item.id}
                   type="button"
@@ -832,7 +859,9 @@ export function AplikasiTulis() {
   const [pesan, setPesan] = useState<Record<string, unknown> | null>(null);
 
   useEffect(() => {
-    void muatPesan(lokal).then((data) => setPesan(data as Record<string, unknown>));
+    void muatPesan(lokal).then((data) =>
+      setPesan(data as Record<string, unknown>),
+    );
   }, [lokal]);
 
   if (!pesan) {
