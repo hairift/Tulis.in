@@ -25,15 +25,15 @@ Klik gambar untuk melihat ukuran penuh. Semua contoh memakai data bawaan.
 
 | Beranda terang | Beranda gelap |
 | :---: | :---: |
-| ![Daftar halaman dan favorit](./docs/screenshots/01-workspace-terang.png) | ![Beranda dengan tema gelap](./docs/screenshots/02-workspace-gelap.png) |
+| ![Daftar halaman dan favorit](./docs/screenshots/01-workspace-terang-e628b1b8a529.png) | ![Beranda dengan tema gelap](./docs/screenshots/02-workspace-gelap-3b59f4ad0b06.png) |
 | **Editor blok** | **Papan tugas** |
-| ![Catatan kerja dan daftar centang](./docs/screenshots/03-halaman-editor.png) | ![Tugas per status](./docs/screenshots/06-papan.png) |
+| ![Catatan kerja dan daftar centang](./docs/screenshots/03-halaman-editor-cb931144832b.png) | ![Tugas per status](./docs/screenshots/06-papan-d4a04188b4a1.png) |
 | **Pengaturan tampilan** | **Menu halaman** |
-| ![Pilihan tema dan warna](./docs/screenshots/04-pengaturan-preset.png) | ![Opsi halaman di bilah sisi](./docs/screenshots/05-menu-bilah-sisi.png) |
+| ![Pilihan tema dan warna](./docs/screenshots/04-pengaturan-preset-df59e9e693b8.png) | ![Opsi halaman di bilah sisi](./docs/screenshots/05-menu-bilah-sisi-62b7a81d1bf0.png) |
 
 <details>
 <summary>Lihat Beranda di ponsel</summary>
-<p align="center"><img src="./docs/screenshots/07-ponsel.png" alt="Tampilan Beranda selebar 390 piksel" width="320"></p>
+<p align="center"><img src="./docs/screenshots/07-ponsel-ae8bb98c04f3.png" alt="Tampilan Beranda selebar 390 piksel" width="320"></p>
 </details>
 
 ## Mulai mengembangkan
